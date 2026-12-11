@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% block body %}
+<div class="card">
+  <div class="spread">
+    <div>
+      <h3>Appointment sheet</h3>
+      <p class="sub">Week of 4 January 2027 · confirmed bookings in time order</p>
+    </div>
+    <div class="row noprint">
+      <a class="btn no" href="/sheet.csv">Download CSV</a>
+      <button class="no" onclick="window.print()">Print</button>
+      <a class="btn no" href="/">Back</a>
+    </div>
+  </div>
+
+  <table>
+    <tr><th>Date</th><th>Time</th><th>Clinician</th><th>Slot</th><th>Patient</th>
+        <th>DOB</th><th>Phone</th><th>Reason</th><th>Confirmed by</th></tr>
+    {% for b in booked %}
+    <tr>
+      <td>{{ b.slot.date }}</td><td><strong>{{ b.slot.time }}</strong></td>
+      <td>{{ b.slot.clinician }}</td><td>{{ b.slot.id }}</td>
+      <td><strong>{{ b.req.patient_name or "—" }}</strong></td>
+      <td>{{ b.req.dob or "—" }}</td><td>{{ b.req.phone or "—" }}</td>
+      <td>{{ b.req.reason or "—" }}</td><td>{{ b.by }}</td>
+    </tr>
+    {% else %}<tr><td colspan="9" class="muted">Nothing booked yet.</td></tr>{% endfor %}
+  </table>
+</div>
+
+{% if outstanding %}
+<div class="card">
+  <h3>Still needs a person</h3>
+  <p class="sub">Not booked. Most urgent first.</p>
+  <table>
+    <tr><th>Patient</th><th>Reason</th><th>Urgency</th><th>Status</th><th>What to do</th></tr>
+    {% for r in outstanding %}
+    <tr>
+      <td><strong>{{ r.patient_name or "—" }}</strong></td><td>{{ r.reason or "—" }}</td>
+      <td><span class="pill {{ r.urgency }}">{{ r.urgency }}</span></td>
+      <td><span class="pill {{ r.status }}">{{ r.status }}</span></td>
+      <td class="muted">{{ r.staff_instruction or "" }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<div class="card">
+  <h3>Still free</h3>
+  <p class="sub">{{ free|length }} slot{{ "" if free|length == 1 else "s" }} remaining this week</p>
+  {% for s in free %}<span class="slot"><b>{{ s.id }}</b> {{ s.date }} {{ s.time }} · {{ s.clinician }}</span>{% endfor %}
+</div>
+{% endblock %}

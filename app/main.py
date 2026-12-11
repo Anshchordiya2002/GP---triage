@@ -4,7 +4,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request as Req
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy import select
@@ -130,6 +130,55 @@ def reject(request_id: int, request: Req, session: Session = Sess):
                                detail=f"rejected suggestion {req.suggested_slot_id}"))
         session.commit()
     return RedirectResponse("/", status_code=303)
+
+
+@app.get("/sheet")
+def sheet(request: Req, session: Session = Sess):
+    """The printable appointment sheet reception actually needs on the desk.
+
+    Confirmed bookings in time order, plus anything still waiting on a human, so one
+    sheet answers both "who is coming in" and "what have I not dealt with".
+    """
+    from app.models import Booking
+    booked = []
+    for slot in session.scalars(select(Slot).where(Slot.is_booked.is_(True))):
+        bk = session.scalars(select(Booking).where(Booking.slot_id == slot.id)).first()
+        req = session.get(Request, bk.request_id) if bk else None
+        booked.append({"slot": slot, "req": req, "by": bk.confirmed_by if bk else "—"})
+    booked.sort(key=lambda r: (r["slot"].date, r["slot"].time))
+    outstanding = [r for r in _dash(session) if r.status in ("Pending", "Escalated")]
+    return templates.TemplateResponse(request, "sheet.html", {
+        "staff": auth.current_staff(request), "booked": booked,
+        "outstanding": outstanding, "free": booking.available(session),
+    })
+
+
+@app.get("/sheet.csv")
+def sheet_csv(session: Session = Sess):
+    """Same sheet as CSV, so it can go into a spreadsheet or the practice system."""
+    import csv, io
+    from app.models import Booking
+
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Date", "Time", "Clinician", "Slot", "Patient", "DOB", "Phone",
+                "Reason", "Urgency", "Status", "Confirmed by"])
+    for slot in sorted(session.scalars(select(Slot).where(Slot.is_booked.is_(True))).all(),
+                       key=lambda s_: (s_.date, s_.time)):
+        bk = session.scalars(select(Booking).where(Booking.slot_id == slot.id)).first()
+        r = session.get(Request, bk.request_id) if bk else None
+        w.writerow([slot.date, slot.time, slot.clinician, slot.id,
+                    r.patient_name if r else "", r.dob if r else "", r.phone if r else "",
+                    r.reason if r else "", r.urgency if r else "", "Booked",
+                    bk.confirmed_by if bk else ""])
+    for r in _dash(session):
+        if r.status in ("Pending", "Escalated"):
+            w.writerow(["", "", r.clinician or "", r.suggested_slot_id or "",
+                        r.patient_name or "", r.dob or "", r.phone or "",
+                        r.reason or "", r.urgency or "", r.status, ""])
+    buf.seek(0)
+    return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="appointment-sheet.csv"'})
 
 
 @app.get("/audit")

@@ -1,26 +1,88 @@
-<!doctype html><html><head><meta charset="utf-8"><title>GP Appointment Triage</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GP Appointment Triage</title>
 <style>
- *{box-sizing:border-box} body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  margin:0;background:#f5f6f8;color:#1b1f24}
- header{background:#12344d;color:#fff;padding:14px 28px;display:flex;justify-content:space-between;align-items:center}
- header h1{font-size:17px;margin:0;font-weight:600} header a{color:#9fd3ff;margin-left:18px;font-size:13px}
- .wrap{max-width:1100px;margin:22px auto;padding:0 20px}
- .card{background:#fff;border:1px solid #dfe3e8;border-radius:8px;padding:18px 20px;margin-bottom:18px}
- textarea{width:100%;min-height:90px;font:14px/1.5 inherit;padding:10px;border:1px solid #cdd3da;border-radius:6px}
- button{font:600 14px inherit;padding:9px 16px;border-radius:6px;border:0;cursor:pointer}
- .primary{background:#12344d;color:#fff} .ok{background:#1a7f37;color:#fff} .no{background:#fff;color:#444;border:1px solid #cdd3da}
- table{width:100%;border-collapse:collapse;font-size:13.5px} th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #eceff2;vertical-align:top}
- th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:#687076}
- .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700}
- .Emergency{background:#ffe3e3;color:#a4161a} .Soon{background:#fff3cd;color:#8a6100} .Routine{background:#e7f0ff;color:#1b4f9c}
- .Escalated{background:#ffe3e3;color:#a4161a} .Pending{background:#fff3cd;color:#8a6100}
- .Booked{background:#dcf5e3;color:#1a7f37} .Rejected{background:#eceff2;color:#687076}
- .alert{border-left:4px solid #a4161a;background:#fff5f5;padding:12px 14px;border-radius:0 6px 6px 0;margin:12px 0}
- .warn{border-left:4px solid #b7791f;background:#fffbeb;padding:12px 14px;border-radius:0 6px 6px 0;margin:12px 0}
- .muted{color:#687076;font-size:12.5px} code{background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:12.5px}
- .slot{display:inline-block;padding:4px 9px;margin:3px 4px 0 0;border-radius:5px;background:#eef1f4;font-size:12.5px}
- .slot.taken{text-decoration:line-through;opacity:.45}
+ :root{
+   --ink:#15202b; --muted:#5b6b7c; --line:#dde3ea; --bg:#f3f5f8; --card:#fff;
+   --nhs:#0b4a7d; --nhs-dark:#083a62;
+   --red:#a4161a; --red-bg:#fdecee; --amber:#8a5a00; --amber-bg:#fff6e5;
+   --green:#136c3a; --green-bg:#e4f5ea; --blue:#1b4f9c; --blue-bg:#e9f1fd;
+ }
+ *{box-sizing:border-box}
+ body{margin:0;background:var(--bg);color:var(--ink);
+   font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+   -webkit-font-smoothing:antialiased}
+ header{background:var(--nhs);color:#fff;padding:0 28px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+ .hbar{max-width:1120px;margin:0 auto;display:flex;align-items:center;
+   justify-content:space-between;height:58px}
+ .brand{display:flex;align-items:baseline;gap:10px}
+ .brand h1{font-size:17px;margin:0;font-weight:650;letter-spacing:-.01em}
+ .brand span{font-size:12.5px;opacity:.72}
+ nav{display:flex;align-items:center;gap:4px}
+ nav a{color:#fff;text-decoration:none;font-size:13.5px;padding:7px 12px;border-radius:6px;
+   opacity:.86;transition:.15s}
+ nav a:hover{background:rgba(255,255,255,.14);opacity:1}
+ nav a.out{opacity:.6;margin-left:10px;border-left:1px solid rgba(255,255,255,.22);
+   border-radius:0;padding-left:16px}
+ .who{font-size:13px;opacity:.8;margin-right:6px}
+ .wrap{max-width:1120px;margin:24px auto 48px;padding:0 24px}
+ .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+   padding:20px 22px;margin-bottom:18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+ .card h3{margin:0 0 3px;font-size:15.5px;font-weight:650;letter-spacing:-.01em}
+ .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+ label{display:block;font-size:12px;font-weight:600;letter-spacing:.03em;
+   text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+ textarea,input{width:100%;font:14.5px/1.55 inherit;padding:11px 13px;color:var(--ink);
+   border:1px solid #ccd4dd;border-radius:8px;background:#fcfdfe;transition:.15s}
+ textarea{min-height:96px;resize:vertical}
+ textarea:focus,input:focus{outline:0;border-color:var(--nhs);
+   box-shadow:0 0 0 3px rgba(11,74,125,.1);background:#fff}
+ button,.btn{font:600 14px inherit;padding:10px 18px;border-radius:8px;border:1px solid transparent;
+   cursor:pointer;text-decoration:none;display:inline-block;transition:.15s}
+ .primary{background:var(--nhs);color:#fff} .primary:hover{background:var(--nhs-dark)}
+ .ok{background:var(--green);color:#fff} .ok:hover{filter:brightness(.92)}
+ .no{background:#fff;color:#44535f;border-color:#ccd4dd} .no:hover{background:#f6f8fa}
+ table{width:100%;border-collapse:collapse;font-size:13.5px}
+ th{text-align:left;padding:9px 12px;font-size:11px;font-weight:650;letter-spacing:.05em;
+   text-transform:uppercase;color:var(--muted);border-bottom:1.5px solid var(--line)}
+ td{padding:11px 12px;border-bottom:1px solid #eef1f5;vertical-align:top}
+ tbody tr:hover{background:#fafbfc} tr:last-child td{border-bottom:0}
+ .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11.5px;
+   font-weight:650;letter-spacing:.01em;white-space:nowrap}
+ .Emergency{background:var(--red-bg);color:var(--red)}
+ .Soon{background:var(--amber-bg);color:var(--amber)}
+ .Routine{background:var(--blue-bg);color:var(--blue)}
+ .Escalated{background:var(--red-bg);color:var(--red)}
+ .Pending{background:var(--amber-bg);color:var(--amber)}
+ .Booked{background:var(--green-bg);color:var(--green)}
+ .Rejected{background:#eef1f5;color:var(--muted)}
+ .alert,.warn{padding:13px 16px;border-radius:0 8px 8px 0;margin:12px 0;font-size:14px}
+ .alert{border-left:4px solid var(--red);background:var(--red-bg)}
+ .warn{border-left:4px solid #c08a1e;background:var(--amber-bg)}
+ .muted{color:var(--muted);font-size:12.5px}
+ code{background:#eef1f5;padding:2px 6px;border-radius:5px;font-size:12.5px;
+   font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+ .slot{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;margin:4px 6px 0 0;
+   border-radius:7px;background:#f1f4f8;border:1px solid #e3e8ee;font-size:12.5px;
+   font-variant-numeric:tabular-nums}
+ .slot.taken{opacity:.4;text-decoration:line-through}
+ .slot b{font-weight:650;color:var(--nhs)}
+ .kv{display:grid;grid-template-columns:auto 1fr auto 1fr auto 1fr;gap:9px 14px;
+   font-size:14px;align-items:baseline}
+ .kv dt{font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;
+   color:var(--muted);white-space:nowrap}
+ .kv dd{margin:0;font-weight:500}
+ .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+ .spread{display:flex;justify-content:space-between;align-items:center;gap:12px}
+ @media print{header,form,.noprint{display:none}.card{border:0;box-shadow:none}}
 </style></head><body>
-<header><h1>GP Appointment Triage <span style="font-weight:400;opacity:.65">· reception first-pass</span></h1>
-<nav>{% if staff %}<span style="font-size:13px;opacity:.8">{{ staff }}</span>{% endif %}<a href="/">Triage</a><a href="/audit">Audit log</a>{% if staff %}<a href="/logout">Sign out</a>{% else %}<a href="/login">Sign in</a>{% endif %}</nav></header>
+<header><div class="hbar">
+  <div class="brand"><h1>GP Appointment Triage</h1><span>reception first-pass</span></div>
+  <nav>
+    {% if staff %}<span class="who">{{ staff }}</span>{% endif %}
+    <a href="/">Triage</a><a href="/sheet">Appointment sheet</a><a href="/audit">Audit log</a>
+    {% if staff %}<a href="/logout" class="out">Sign out</a>
+    {% else %}<a href="/login">Sign in</a>{% endif %}
+  </nav>
+</div></header>
 <div class="wrap">{% block body %}{% endblock %}</div></body></html>

@@ -59,7 +59,10 @@
 {% endif %}
 
 <div class="card">
-  <h3 style="margin:0 0 10px">All requests <span class="muted">· most urgent first</span></h3>
+  <div class="spread" style="margin-bottom:10px">
+    <div><h3>All requests</h3><p class="sub" style="margin:0">Most urgent first</p></div>
+    <a class="btn no noprint" href="/sheet">Appointment sheet →</a>
+  </div>
   <table>
     <tr><th>#</th><th>Patient</th><th>Reason</th><th>Clinician</th><th>Urgency</th><th>Status</th><th>Slot</th><th>Note for staff</th></tr>
     {% for r in requests %}
