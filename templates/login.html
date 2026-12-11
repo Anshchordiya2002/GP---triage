@@ -1,7 +1,19 @@
 {% extends "base.html" %}{% block body %}
-<div class="card" style="max-width:380px;margin:60px auto">
+<div class="card" style="max-width:400px;margin:56px auto;text-align:left">
+  <svg viewBox="0 0 120 90" style="width:150px;height:auto;display:block;margin:4px auto 18px" aria-hidden="true">
+    <rect x="14" y="16" width="92" height="62" rx="8" fill="#eaf1f8" stroke="#cbdaea" stroke-width="2"/>
+    <rect x="14" y="16" width="92" height="15" rx="8" fill="#0b4a7d"/>
+    <rect x="14" y="24" width="92" height="7" fill="#0b4a7d"/>
+    <circle cx="23" cy="23.5" r="2.4" fill="#fff" opacity=".55"/>
+    <circle cx="31" cy="23.5" r="2.4" fill="#fff" opacity=".35"/>
+    <rect x="25" y="40" width="42" height="5" rx="2.5" fill="#b9cce0"/>
+    <rect x="25" y="51" width="58" height="5" rx="2.5" fill="#cfdcea"/>
+    <rect x="25" y="62" width="30" height="5" rx="2.5" fill="#cfdcea"/>
+    <circle cx="88" cy="60" r="16" fill="#fff" stroke="#0b4a7d" stroke-width="2.5"/>
+    <path d="M85 51h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#0b4a7d"/>
+  </svg>
   <h3 style="margin:0 0 4px">Staff sign-in</h3>
-  <p class="muted" style="margin:0 0 16px">Confirmations are recorded against your name.</p>
+  <p class="muted" style="margin:0 0 18px">Confirmations are recorded against your name.</p>
   {% if error %}<div class="alert">{{ error }}</div>{% endif %}
   <form method="post" action="/login">
     <label class="muted">Username</label>
