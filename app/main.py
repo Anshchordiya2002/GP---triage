@@ -40,8 +40,7 @@ def _dash(session: Session):
 
 @app.get("/")
 def home(request: Req, session: Session = Sess):
-    return templates.TemplateResponse("index.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "index.html", {
         "requests": _dash(session),
         "slots": list(session.scalars(select(Slot).order_by(Slot.date, Slot.time)).all()),
         "provider": get_settings().openai_model if get_settings().openai_api_key else "offline stub",
@@ -53,8 +52,7 @@ def home(request: Req, session: Session = Sess):
 def do_triage(request: Req, message: str = Form(...), session: Session = Sess):
     req = triage.process(session, message, get_settings())
     slot = session.get(Slot, req.suggested_slot_id) if req.suggested_slot_id else None
-    return templates.TemplateResponse("index.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "index.html", {
         "requests": _dash(session),
         "slots": list(session.scalars(select(Slot).order_by(Slot.date, Slot.time)).all()),
         "provider": req.ai_provider,
@@ -95,7 +93,7 @@ def reject(request_id: int, actor: str = Form("reception"), session: Session = S
 @app.get("/audit")
 def audit(request: Req, session: Session = Sess):
     events = list(session.scalars(select(AuditEvent).order_by(AuditEvent.id.desc())).all())
-    return templates.TemplateResponse("audit.html", {"request": request, "events": events})
+    return templates.TemplateResponse(request, "audit.html", {"events": events})
 
 
 @app.post("/reset")
