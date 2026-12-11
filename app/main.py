@@ -3,13 +3,14 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Form, Request as Req
+from fastapi import Depends, FastAPI, Form, HTTPException, Request as Req
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import booking, triage
+from app import auth, booking, triage
 from app.config import ROOT, get_settings
 from app.db import SessionLocal, get_session, init_db
 from app.models import AuditEvent, Request, Slot
@@ -28,7 +29,31 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="GP Appointment Triage", lifespan=lifespan)
+# Signed cookie sessions. The secret belongs in the environment in production.
+app.add_middleware(SessionMiddleware, secret_key=get_settings().session_secret)
 Sess = Depends(get_session)
+
+
+@app.get("/login")
+def login_form(request: Req, error: str | None = None):
+    return templates.TemplateResponse(request, "login.html", {"error": error})
+
+
+@app.post("/login")
+def login(request: Req, username: str = Form(...), password: str = Form(...)):
+    display = auth.verify(username, password)
+    if not display:
+        return templates.TemplateResponse(request, "login.html",
+                                          {"error": "Username or password not recognised."},
+                                          status_code=401)
+    request.session[auth.SESSION_KEY] = display
+    return RedirectResponse("/", status_code=303)
+
+
+@app.get("/logout")
+def logout(request: Req):
+    request.session.clear()
+    return RedirectResponse("/login", status_code=303)
 
 
 def _dash(session: Session):
@@ -41,6 +66,7 @@ def _dash(session: Session):
 @app.get("/")
 def home(request: Req, session: Session = Sess):
     return templates.TemplateResponse(request, "index.html", {
+        "staff": auth.current_staff(request),
         "requests": _dash(session),
         "slots": list(session.scalars(select(Slot).order_by(Slot.date, Slot.time)).all()),
         "provider": get_settings().openai_model if get_settings().openai_api_key else "offline stub",
@@ -53,6 +79,7 @@ def do_triage(request: Req, message: str = Form(...), session: Session = Sess):
     req = triage.process(session, message, get_settings())
     slot = session.get(Slot, req.suggested_slot_id) if req.suggested_slot_id else None
     return templates.TemplateResponse(request, "index.html", {
+        "staff": auth.current_staff(request),
         "requests": _dash(session),
         "slots": list(session.scalars(select(Slot).order_by(Slot.date, Slot.time)).all()),
         "provider": req.ai_provider,
@@ -62,7 +89,10 @@ def do_triage(request: Req, message: str = Form(...), session: Session = Sess):
 
 
 @app.post("/requests/{request_id}/confirm")
-def confirm(request_id: int, actor: str = Form("reception"), session: Session = Sess):
+def confirm(request_id: int, request: Req, session: Session = Sess):
+    actor = auth.current_staff(request)
+    if not actor:
+        return RedirectResponse("/login", status_code=303)
     req = session.get(Request, request_id)
     if req and req.status == "Pending" and req.suggested_slot_id:
         try:
@@ -80,7 +110,10 @@ def confirm(request_id: int, actor: str = Form("reception"), session: Session = 
 
 
 @app.post("/requests/{request_id}/reject")
-def reject(request_id: int, actor: str = Form("reception"), session: Session = Sess):
+def reject(request_id: int, request: Req, session: Session = Sess):
+    actor = auth.current_staff(request)
+    if not actor:
+        return RedirectResponse("/login", status_code=303)
     req = session.get(Request, request_id)
     if req and req.status == "Pending":
         req.status = "Rejected"
@@ -93,7 +126,8 @@ def reject(request_id: int, actor: str = Form("reception"), session: Session = S
 @app.get("/audit")
 def audit(request: Req, session: Session = Sess):
     events = list(session.scalars(select(AuditEvent).order_by(AuditEvent.id.desc())).all())
-    return templates.TemplateResponse(request, "audit.html", {"events": events})
+    return templates.TemplateResponse(request, "audit.html",
+                                      {"events": events, "staff": auth.current_staff(request)})
 
 
 @app.post("/reset")

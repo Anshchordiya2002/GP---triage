@@ -143,3 +143,17 @@ def test_every_triage_is_audited(session, settings):
     from app.models import AuditEvent
     run(session, settings, M1)
     assert session.query(AuditEvent).filter_by(action="triaged").count() == 1
+
+
+# ---- optional: ask for missing details rather than guessing ----------------
+def test_a_reply_is_drafted_asking_for_what_is_missing(session, settings):
+    r = run(session, settings, M5)
+    assert r.details_request, "expected a drafted request for details"
+    for phrase in ("your full name", "your date of birth", "what the appointment is for"):
+        assert phrase in r.details_request
+    assert "999" in r.details_request          # safety netting on every patient reply
+    assert r.status == "Escalated"             # still not booked, still needs a human
+
+
+def test_no_draft_when_nothing_is_missing(session, settings):
+    assert run(session, settings, M1).details_request is None

@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     # Hard stop so a loop can never drain the budget.
     max_ai_calls: int = 40
     request_timeout_seconds: float = 20.0
+    # Signing key for staff session cookies. Override in .env for any real use.
+    session_secret: str = "dev-only-change-me"
 
 
 @lru_cache

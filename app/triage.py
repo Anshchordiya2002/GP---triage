@@ -98,8 +98,10 @@ def process(session: Session, message: str, settings: Settings) -> Request:
         req.staff_instruction = (
             "Cannot identify the patient from this message. Missing: "
             + ", ".join(missing)
-            + ". Contact the sender for these details — do not guess."
+            + ". A reply asking for them is drafted below — check it and send it. "
+            "Do not guess these details."
         )
+        req.details_request = safety.draft_details_request(missing)
     else:
         req.urgency = urgency
         req.status = "Pending"

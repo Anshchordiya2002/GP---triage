@@ -120,3 +120,33 @@ def missing_fields(extracted: dict) -> list[str]:
     put an appointment against the wrong person.
     """
     return [f for f in REQUIRED if not (extracted.get(f) or "").strip()]
+
+
+# ------------------------------------------------- asking, rather than guessing
+FIELD_WORDS = {
+    "patient_name": "your full name",
+    "dob": "your date of birth",
+    "reason": "what the appointment is for",
+    "phone": "a contact phone number",
+}
+
+
+def draft_details_request(missing: list[str]) -> str:
+    """Compose the reply that asks the patient for what is missing.
+
+    The alternative is guessing, and a guessed date of birth books an appointment
+    against the wrong person's record. Note this is a *draft*: like every other
+    message in this system it waits for a human before it goes anywhere.
+    """
+    wanted = [FIELD_WORDS.get(f, f.replace("_", " ")) for f in missing]
+    if len(wanted) == 1:
+        asked = wanted[0]
+    else:
+        asked = ", ".join(wanted[:-1]) + " and " + wanted[-1]
+    return (
+        "Thank you for getting in touch about an appointment.\n\n"
+        f"So that we can book the right slot for you, could you please reply with {asked}?\n\n"
+        "Once we have those details we will come back to you with a time.\n\n"
+        "If this is urgent, please ring the surgery. If it is a medical emergency, call 999.\n\n"
+        "Reception\nThe Surgery"
+    )

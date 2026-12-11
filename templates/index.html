@@ -35,14 +35,25 @@
 
   {% if pending_slot %}
     <p style="margin:14px 0 6px"><strong>Suggested slot:</strong> {{ pending_slot.label }}</p>
-    <div style="display:flex;gap:8px">
-      <form method="post" action="/requests/{{ pending.id }}/confirm">
-        <input type="hidden" name="actor" value="reception"><button class="ok">Confirm booking</button></form>
-      <form method="post" action="/requests/{{ pending.id }}/reject">
-        <input type="hidden" name="actor" value="reception"><button class="no">Reject</button></form>
+    {% if staff %}
+    <div style="display:flex;gap:8px;align-items:center">
+      <form method="post" action="/requests/{{ pending.id }}/confirm"><button class="ok">Confirm booking</button></form>
+      <form method="post" action="/requests/{{ pending.id }}/reject"><button class="no">Reject</button></form>
+      <span class="muted">recorded against <strong>{{ staff }}</strong></span>
     </div>
+    {% else %}
+    <p class="warn" style="margin-top:12px"><a href="/login">Sign in</a> to confirm or reject. Bookings are recorded against the person who made them.</p>
+    {% endif %}
   {% else %}
-    <p style="margin:14px 0 0"><strong>No slot suggested.</strong> <span class="muted">This request needs a person.</span></p>
+    <p style="margin:14px 0 6px"><strong>No slot suggested.</strong> <span class="muted">This request needs a person.</span></p>
+  {% endif %}
+
+  {% if pending.details_request %}
+    <div style="margin-top:16px">
+      <p class="muted" style="margin:0 0 6px"><strong>Drafted reply — asking rather than guessing.</strong> Check it before sending.</p>
+      <textarea id="draft" style="min-height:150px">{{ pending.details_request }}</textarea>
+      <button class="no" style="margin-top:8px" onclick="navigator.clipboard.writeText(document.getElementById('draft').value);this.textContent='Copied'">Copy reply</button>
+    </div>
   {% endif %}
 </div>
 {% endif %}

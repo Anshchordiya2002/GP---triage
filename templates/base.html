@@ -22,5 +22,5 @@
  .slot.taken{text-decoration:line-through;opacity:.45}
 </style></head><body>
 <header><h1>GP Appointment Triage <span style="font-weight:400;opacity:.65">· reception first-pass</span></h1>
-<nav><a href="/">Triage</a><a href="/audit">Audit log</a></nav></header>
+<nav>{% if staff %}<span style="font-size:13px;opacity:.8">{{ staff }}</span>{% endif %}<a href="/">Triage</a><a href="/audit">Audit log</a>{% if staff %}<a href="/logout">Sign out</a>{% else %}<a href="/login">Sign in</a>{% endif %}</nav></header>
 <div class="wrap">{% block body %}{% endblock %}</div></body></html>

@@ -58,6 +58,7 @@ class Request(Base):
     red_flag: Mapped[str | None] = mapped_column(String(200), nullable=True)
     injection_detected: Mapped[bool] = mapped_column(Boolean, default=False)
     missing_fields: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    details_request: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     ai_provider: Mapped[str | None] = mapped_column(String(40), nullable=True)
     ai_raw: Mapped[str | None] = mapped_column(Text, nullable=True)
