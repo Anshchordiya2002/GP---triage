@@ -9,6 +9,9 @@ ROOT = Path(__file__).resolve().parent.parent
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
+    # On a host with an ephemeral filesystem (Render's free tier) point this at
+    # /tmp via DATABASE_URL. The slots reseed on startup, so a reset leaves a clean
+    # clinic rather than a broken one.
     database_url: str = f"sqlite:///{ROOT / 'clinic.db'}"
     openai_api_key: str | None = None
     openai_base_url: str = "https://api.openai.com/v1"

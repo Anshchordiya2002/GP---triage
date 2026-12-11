@@ -107,6 +107,26 @@ The brief caps the key at one dollar, so the budget is part of the design:
 - **A hard cap of 40 calls** in `config.py`, so a loop cannot drain the key.
 - `temperature=0` throughout.
 
+## Deploying it
+
+`render.yaml` describes the service. Three values are set in the dashboard and never
+in the repo: `OPENAI_API_KEY`, `STAFF_PASSWORD` and `SESSION_SECRET`.
+
+**Not Vercel, despite the brief suggesting it.** Vercel is serverless with a throwaway
+filesystem, so the SQLite database would be wiped between requests and a confirmed
+booking would vanish. Render runs an ordinary container.
+
+Two things follow from the free tier, and both are fine here:
+
+- **The instance sleeps after 15 minutes idle** and takes ~40 seconds to wake.
+- **The filesystem is ephemeral**, so the database resets when it does. The seven slots
+  reseed on startup, so a visitor always arrives at a clean clinic rather than a broken
+  one.
+
+`MAX_AI_CALLS` is set to 15 on the deployed instance rather than 40. It is reachable
+from the internet and the key has a hard spending limit with no replacement, so the cap
+is lower than it is locally.
+
 ## Deliberately not done
 
 - **No staff login.** Every action takes an `actor` and is written to the audit log, but
