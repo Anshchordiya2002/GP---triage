@@ -61,9 +61,14 @@ def logout(request: Req):
 
 
 def _dash(session: Session):
+    """The brief asks for most urgent first, so urgency is the primary sort.
+
+    Status breaks the tie, because within one urgency level the things still needing
+    a human (Escalated, then Pending) matter more than the ones already dealt with.
+    """
     rows = list(session.scalars(select(Request)).all())
-    rows.sort(key=lambda r: (STATUS_ORDER.get(r.status, 9),
-                             URGENCY_ORDER.get(r.urgency or "Routine", 9), r.id))
+    rows.sort(key=lambda r: (URGENCY_ORDER.get(r.urgency or "Routine", 9),
+                             STATUS_ORDER.get(r.status, 9), r.id))
     return rows
 
 
