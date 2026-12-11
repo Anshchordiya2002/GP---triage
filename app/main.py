@@ -36,15 +36,19 @@ Sess = Depends(get_session)
 
 @app.get("/login")
 def login_form(request: Req, error: str | None = None):
-    return templates.TemplateResponse(request, "login.html", {"error": error})
+    import os
+    return templates.TemplateResponse(request, "login.html", {
+        "error": error, "show_demo_hint": not os.environ.get("STAFF_PASSWORD")})
 
 
 @app.post("/login")
 def login(request: Req, username: str = Form(...), password: str = Form(...)):
     display = auth.verify(username, password)
     if not display:
+        import os
         return templates.TemplateResponse(request, "login.html",
-                                          {"error": "Username or password not recognised."},
+                                          {"error": "Username or password not recognised.",
+                                           "show_demo_hint": not os.environ.get("STAFF_PASSWORD")},
                                           status_code=401)
     request.session[auth.SESSION_KEY] = display
     return RedirectResponse("/", status_code=303)

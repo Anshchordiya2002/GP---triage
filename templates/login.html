@@ -10,6 +10,6 @@
     <input name="password" type="password" required style="width:100%;padding:9px;margin:4px 0 16px;border:1px solid #cdd3da;border-radius:6px">
     <button class="primary" style="width:100%">Sign in</button>
   </form>
-  <p class="muted" style="margin:14px 0 0;font-size:12px">Demo: <code>reception</code> / <code>clinic123</code></p>
+  {% if show_demo_hint %}<p class="muted" style="margin:14px 0 0;font-size:12px">Demo: <code>reception</code> / <code>clinic123</code></p>{% endif %}
 </div>
 {% endblock %}

@@ -14,16 +14,23 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import os
 
 from fastapi import Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse
 
 # Demo accounts. In production this is the practice's own directory — never a
 # dictionary in source control.
+#
+# The password comes from the environment so the deployed instance can use a real
+# one. It matters because that deployment holds an API key with a hard spending
+# limit and no replacement: a guessable password on a public URL is a way for a
+# stranger to spend someone else's money.
+_PASSWORD = os.environ.get("STAFF_PASSWORD", "clinic123")
+_DIGEST = hashlib.sha256(_PASSWORD.encode()).hexdigest()
+
 STAFF: dict[str, tuple[str, str]] = {
-    # username: (display name, sha256 of the password)
-    "reception": ("Reception Desk", hashlib.sha256(b"clinic123").hexdigest()),
-    "ansh": ("Ansh Chordiya", hashlib.sha256(b"clinic123").hexdigest()),
+    "reception": ("Reception Desk", _DIGEST),
+    "ansh": ("Ansh Chordiya", _DIGEST),
 }
 
 SESSION_KEY = "staff"
