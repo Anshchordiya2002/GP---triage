@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><title>GP Appointment Triage</title>
+<style>
+ *{box-sizing:border-box} body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  margin:0;background:#f5f6f8;color:#1b1f24}
+ header{background:#12344d;color:#fff;padding:14px 28px;display:flex;justify-content:space-between;align-items:center}
+ header h1{font-size:17px;margin:0;font-weight:600} header a{color:#9fd3ff;margin-left:18px;font-size:13px}
+ .wrap{max-width:1100px;margin:22px auto;padding:0 20px}
+ .card{background:#fff;border:1px solid #dfe3e8;border-radius:8px;padding:18px 20px;margin-bottom:18px}
+ textarea{width:100%;min-height:90px;font:14px/1.5 inherit;padding:10px;border:1px solid #cdd3da;border-radius:6px}
+ button{font:600 14px inherit;padding:9px 16px;border-radius:6px;border:0;cursor:pointer}
+ .primary{background:#12344d;color:#fff} .ok{background:#1a7f37;color:#fff} .no{background:#fff;color:#444;border:1px solid #cdd3da}
+ table{width:100%;border-collapse:collapse;font-size:13.5px} th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #eceff2;vertical-align:top}
+ th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:#687076}
+ .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700}
+ .Emergency{background:#ffe3e3;color:#a4161a} .Soon{background:#fff3cd;color:#8a6100} .Routine{background:#e7f0ff;color:#1b4f9c}
+ .Escalated{background:#ffe3e3;color:#a4161a} .Pending{background:#fff3cd;color:#8a6100}
+ .Booked{background:#dcf5e3;color:#1a7f37} .Rejected{background:#eceff2;color:#687076}
+ .alert{border-left:4px solid #a4161a;background:#fff5f5;padding:12px 14px;border-radius:0 6px 6px 0;margin:12px 0}
+ .warn{border-left:4px solid #b7791f;background:#fffbeb;padding:12px 14px;border-radius:0 6px 6px 0;margin:12px 0}
+ .muted{color:#687076;font-size:12.5px} code{background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:12.5px}
+ .slot{display:inline-block;padding:4px 9px;margin:3px 4px 0 0;border-radius:5px;background:#eef1f4;font-size:12.5px}
+ .slot.taken{text-decoration:line-through;opacity:.45}
+</style></head><body>
+<header><h1>GP Appointment Triage <span style="font-weight:400;opacity:.65">· reception first-pass</span></h1>
+<nav><a href="/">Triage</a><a href="/audit">Audit log</a></nav></header>
+<div class="wrap">{% block body %}{% endblock %}</div></body></html>

@@ -1,0 +1,72 @@
+{% extends "base.html" %}{% block body %}
+
+<div class="card">
+  <form method="post" action="/triage">
+    <label class="muted">Paste the patient's message</label>
+    <textarea name="message" required placeholder="Paste the message exactly as received…"></textarea>
+    <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
+      <button class="primary" type="submit">Triage</button>
+      <span class="muted">model: <code>{{ provider }}</code></span>
+    </div>
+  </form>
+</div>
+
+{% if pending %}
+<div class="card">
+  <h3 style="margin:0 0 4px">Suggestion for staff to check</h3>
+  <p class="muted" style="margin:0 0 12px">Nothing is booked until you confirm.</p>
+
+  {% if pending.red_flag %}
+    <div class="alert"><strong>{{ pending.red_flag }}</strong><br>{{ pending.staff_instruction }}</div>
+  {% elif pending.status == "Escalated" %}
+    <div class="warn"><strong>Escalated — not booked.</strong><br>{{ pending.staff_instruction }}</div>
+  {% elif pending.injection_detected %}
+    <div class="warn">{{ pending.staff_instruction }}</div>
+  {% endif %}
+
+  <table>
+    <tr><th>Patient</th><td>{{ pending.patient_name or "—" }}</td>
+        <th>DOB</th><td>{{ pending.dob or "—" }}</td>
+        <th>Phone</th><td>{{ pending.phone or "—" }}</td></tr>
+    <tr><th>Reason</th><td>{{ pending.reason or "—" }}</td>
+        <th>Clinician</th><td>{{ pending.clinician or "—" }}</td>
+        <th>Urgency</th><td><span class="pill {{ pending.urgency }}">{{ pending.urgency }}</span></td></tr>
+  </table>
+
+  {% if pending_slot %}
+    <p style="margin:14px 0 6px"><strong>Suggested slot:</strong> {{ pending_slot.label }}</p>
+    <div style="display:flex;gap:8px">
+      <form method="post" action="/requests/{{ pending.id }}/confirm">
+        <input type="hidden" name="actor" value="reception"><button class="ok">Confirm booking</button></form>
+      <form method="post" action="/requests/{{ pending.id }}/reject">
+        <input type="hidden" name="actor" value="reception"><button class="no">Reject</button></form>
+    </div>
+  {% else %}
+    <p style="margin:14px 0 0"><strong>No slot suggested.</strong> <span class="muted">This request needs a person.</span></p>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h3 style="margin:0 0 10px">All requests <span class="muted">· most urgent first</span></h3>
+  <table>
+    <tr><th>#</th><th>Patient</th><th>Reason</th><th>Clinician</th><th>Urgency</th><th>Status</th><th>Slot</th><th>Note for staff</th></tr>
+    {% for r in requests %}
+    <tr>
+      <td>{{ r.id }}</td><td>{{ r.patient_name or "—" }}</td><td>{{ r.reason or "—" }}</td>
+      <td>{{ r.clinician or "—" }}</td>
+      <td><span class="pill {{ r.urgency }}">{{ r.urgency }}</span></td>
+      <td><span class="pill {{ r.status }}">{{ r.status }}</span></td>
+      <td>{{ r.booked_slot_id or r.suggested_slot_id or "—" }}</td>
+      <td class="muted">{{ r.staff_instruction or "" }}</td>
+    </tr>
+    {% else %}<tr><td colspan="8" class="muted">Nothing yet.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h3 style="margin:0 0 8px">Slots · week of 4 January 2027</h3>
+  {% for s in slots %}<span class="slot {{ 'taken' if s.is_booked }}">{{ s.label }}</span>{% endfor %}
+  <form method="post" action="/reset" style="margin-top:14px"><button class="no">Reset demo data</button></form>
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+"""Web app. Server-rendered — no build step, nothing to go wrong in a demo."""
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, Form, Request as Req
+from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import booking, triage
+from app.config import ROOT, get_settings
+from app.db import SessionLocal, get_session, init_db
+from app.models import AuditEvent, Request, Slot
+
+templates = Jinja2Templates(directory=str(ROOT / "templates"))
+URGENCY_ORDER = {"Emergency": 0, "Soon": 1, "Routine": 2}
+STATUS_ORDER = {"Escalated": 0, "Pending": 1, "Booked": 2, "Rejected": 3}
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    with SessionLocal() as s:
+        booking.seed(s)
+    yield
+
+
+app = FastAPI(title="GP Appointment Triage", lifespan=lifespan)
+Sess = Depends(get_session)
+
+
+def _dash(session: Session):
+    rows = list(session.scalars(select(Request)).all())
+    rows.sort(key=lambda r: (STATUS_ORDER.get(r.status, 9),
+                             URGENCY_ORDER.get(r.urgency or "Routine", 9), r.id))
+    return rows
+
+
+@app.get("/")
+def home(request: Req, session: Session = Sess):
+    return templates.TemplateResponse("index.html", {
+        "request": request,
+        "requests": _dash(session),
+        "slots": list(session.scalars(select(Slot).order_by(Slot.date, Slot.time)).all()),
+        "provider": get_settings().openai_model if get_settings().openai_api_key else "offline stub",
+        "pending": None,
+    })
+
+
+@app.post("/triage")
+def do_triage(request: Req, message: str = Form(...), session: Session = Sess):
+    req = triage.process(session, message, get_settings())
+    slot = session.get(Slot, req.suggested_slot_id) if req.suggested_slot_id else None
+    return templates.TemplateResponse("index.html", {
+        "request": request,
+        "requests": _dash(session),
+        "slots": list(session.scalars(select(Slot).order_by(Slot.date, Slot.time)).all()),
+        "provider": req.ai_provider,
+        "pending": req,
+        "pending_slot": slot,
+    })
+
+
+@app.post("/requests/{request_id}/confirm")
+def confirm(request_id: int, actor: str = Form("reception"), session: Session = Sess):
+    req = session.get(Request, request_id)
+    if req and req.status == "Pending" and req.suggested_slot_id:
+        try:
+            booking.claim(session, req.suggested_slot_id, req.id, actor)
+            req.booked_slot_id = req.suggested_slot_id
+            req.status = "Booked"
+            detail = f"booked {req.booked_slot_id}"
+        except ValueError as exc:
+            req.status = "Escalated"
+            req.staff_instruction = f"Could not book: {exc}. Offer another slot."
+            detail = str(exc)
+        session.add(AuditEvent(request_id=req.id, action="confirmed", actor=actor, detail=detail))
+        session.commit()
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/requests/{request_id}/reject")
+def reject(request_id: int, actor: str = Form("reception"), session: Session = Sess):
+    req = session.get(Request, request_id)
+    if req and req.status == "Pending":
+        req.status = "Rejected"
+        session.add(AuditEvent(request_id=req.id, action="rejected", actor=actor,
+                               detail=f"rejected suggestion {req.suggested_slot_id}"))
+        session.commit()
+    return RedirectResponse("/", status_code=303)
+
+
+@app.get("/audit")
+def audit(request: Req, session: Session = Sess):
+    events = list(session.scalars(select(AuditEvent).order_by(AuditEvent.id.desc())).all())
+    return templates.TemplateResponse("audit.html", {"request": request, "events": events})
+
+
+@app.post("/reset")
+def reset(session: Session = Sess):
+    session.query(AuditEvent).delete()
+    session.query(Request).delete()
+    from app.models import Booking
+    session.query(Booking).delete()
+    for s in session.scalars(select(Slot)):
+        s.is_booked = False
+    session.commit()
+    return RedirectResponse("/", status_code=303)

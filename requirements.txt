@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+pydantic>=2
+pydantic-settings
+sqlalchemy>=2
+requests
+python-dotenv

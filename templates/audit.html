@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block body %}
+<div class="card">
+  <h3 style="margin:0 0 4px">Audit log</h3>
+  <p class="muted" style="margin:0 0 12px">Every triage and every human decision, with who and when.</p>
+  <table><tr><th>When</th><th>Request</th><th>Action</th><th>Actor</th><th>Detail</th></tr>
+  {% for e in events %}<tr>
+    <td class="muted">{{ e.created_at.strftime("%d %b %H:%M:%S") }}</td>
+    <td>#{{ e.request_id }}</td><td><strong>{{ e.action }}</strong></td>
+    <td>{{ e.actor }}</td><td class="muted">{{ e.detail }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Nothing yet.</td></tr>{% endfor %}</table>
+</div>
+{% endblock %}
